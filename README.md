@@ -65,6 +65,27 @@ libSQL database with the same schema.
 Normal deploys run automatically via Cloudflare Workers Builds on push to
 `main`.
 
+## Owner emails
+
+| Email | When | Goes to (Worker secret) |
+| --- | --- | --- |
+| Comment alert | One email per 15-minute window of new comments, up to 100; the rest follow 5 minutes later. A Cloudflare cron trigger in `wrangler.jsonc` checks every 5 minutes (`src/worker.ts`). | `COMMENT_ALERT_EMAILS` (comma-separated) |
+| Weekly site report | New subscribers and comments, Mondays at 13:00 UTC, from `.github/workflows/weekly-report.yml` | `REPORT_EMAIL` |
+
+`Comment.notifiedAt` is null until a comment has been in an alert. If a send
+fails, the comment stays unsent and the next run tries again.
+
+First rollout of comment alerts, in this order:
+
+1. Set the secret: `npx wrangler secret put COMMENT_ALERT_EMAILS`
+2. Migrate **before** merging, or posting comments breaks:
+   `npx wrangler d1 execute francisroylilly --remote --file=drizzle/0003_violet_yellowjacket.sql`
+3. Merge to `main`. The cron can take up to 15 minutes to start after the deploy.
+4. Post a test comment and check that the alert arrives.
+5. Run the `Weekly site report` workflow by hand and check the email.
+
+Run the migration only once: a second run fails on the existing column.
+
 ## Contributing
 
 Work here follows the [AI Blueprint](https://ai-blueprint.dev) workflow: plans

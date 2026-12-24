@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { oneWeekBefore, selectNewSubscribers } from './subscriberReport.js';
+import { oneWeekBefore, selectNewSubscribers } from './weeklyReport.js';
 
 const now = new Date('2026-09-17T12:00:00Z');
 const subscriber = (email: string, createdAt: string, confirmedAt: string | null = null) => ({

@@ -25,6 +25,8 @@ export const Comment = sqliteTable('Comment', {
   email: text('email').notNull(),
   message: text('message').notNull(),
   createdAt: text('createdAt').notNull(),
+  // Null until the owners have been emailed about this comment.
+  notifiedAt: integer('notifiedAt', { mode: 'timestamp' }),
 });
 
 export const Reaction = sqliteTable('Reaction', {

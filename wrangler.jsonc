@@ -1,12 +1,17 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "francisroylilly",
+	"main": "src/worker.ts",
 	"compatibility_date": "2026-08-01",
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
 	"observability": {
 		"enabled": true
+	},
+	"triggers": {
+		// Comment alerts, see src/worker.ts.
+		"crons": ["*/5 * * * *"]
 	},
 	"vars": {},
 	"d1_databases": [

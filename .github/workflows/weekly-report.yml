@@ -1,6 +1,6 @@
-name: Weekly subscriber report
+name: Weekly site report
 
-# Emails REPORT_EMAIL a summary of subscribers from the last 7 days. Runs
+# Emails REPORT_EMAIL the new subscribers and comments from the last 7 days. Runs
 # straight against the live Worker (no content deploy to wait on, unlike
 # notify-subscribers.yml). Re-run via workflow_dispatch to resend a report.
 on:
@@ -15,12 +15,12 @@ jobs:
   report:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger /api/subscriber-report
+      - name: Trigger /api/weekly-report
         run: |
           # `Content-Type: application/json` avoids Astro's `security.checkOrigin`
           # rejecting the request as a cross-site form submission.
           if response=$(curl -sS --max-time 60 -w '\n%{http_code}' -X POST \
-            "https://francisroylilly.com/api/subscriber-report" \
+            "https://francisroylilly.com/api/weekly-report" \
             -H "Content-Type: application/json" \
             -H "x-report-secret: ${{ secrets.REPORT_SECRET }}"); then
             code=${response##*$'\n'}
