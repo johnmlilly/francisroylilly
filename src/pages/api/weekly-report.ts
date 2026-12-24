@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import { db, Comment, Subscriber, gte } from '../../../db/client.js';
 import { weeklyReportEmail } from '../../../emails/weeklyReport.js';
 import { EMAIL_FROM } from '../../consts.js';
+import { boundedPostSlug } from '../../lib/boundedPostSlug.js';
 import { secretsMatch } from '../../lib/notify.js';
 import { getPostTitles } from '../../lib/postTitles.js';
 import { oneWeekBefore, selectNewSubscribers } from '../../lib/weeklyReport.js';
@@ -38,7 +39,7 @@ export const POST: APIRoute = async ({ request }) => {
   const subscribers = selectNewSubscribers(await db.select().from(Subscriber), since, now);
   // createdAt is ISO 8601 text in UTC, so it compares in date order.
   const comments = await db
-    .select({ postSlug: Comment.postSlug, name: Comment.name, message: Comment.message })
+    .select({ postSlug: boundedPostSlug, name: Comment.name, message: Comment.message })
     .from(Comment)
     .where(gte(Comment.createdAt, since.toISOString()))
     .orderBy(Comment.id);

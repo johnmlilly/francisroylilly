@@ -100,14 +100,31 @@ describe('sendCommentAlerts', () => {
     expect(await unsentNames()).toEqual(['Late']);
   });
 
-  it('marks bursts larger than D1 allows in one parameter list', async () => {
+  it('sends a large backlog in batches of 100, oldest first', async () => {
     await db
       .insert(Comment)
       .values(Array.from({ length: 150 }, (_, i) => comment(`Reader ${i}`, minutesAgo(16))));
 
-    expect(await run()).toBe(150);
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(await run()).toBe(100);
+    expect(send.mock.calls[0][0].subject).toContain('100 new comments');
+    expect((await unsentNames())[0]).toBe('Reader 100');
+
+    expect(await run()).toBe(50);
+    expect(await run()).toBe(0);
+    expect(send).toHaveBeenCalledTimes(2);
     expect(await unsentNames()).toEqual([]);
+  });
+
+  it('still alerts when a comment carries an oversized post slug', async () => {
+    const lookup = vi.fn((_slug: string) => false);
+    loadPostTitles.mockResolvedValueOnce(Object.assign(new Map<string, string>(), { has: lookup }));
+    await db
+      .insert(Comment)
+      .values({ ...comment('Jane', minutesAgo(16)), postSlug: 'x'.repeat(100_000) });
+
+    expect(await run()).toBe(1);
+    expect(lookup.mock.calls[0][0]).toHaveLength(200);
+    expect(send.mock.calls[0][0].html).toContain('Unknown post');
   });
 
   it('throws and marks nothing when Resend rejects the email', async () => {

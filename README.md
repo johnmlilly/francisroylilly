@@ -69,7 +69,7 @@ Normal deploys run automatically via Cloudflare Workers Builds on push to
 
 | Email | When | Goes to (Worker secret) |
 | --- | --- | --- |
-| Comment alert | One email per 15-minute window of new comments. A Cloudflare cron trigger in `wrangler.jsonc` checks every 5 minutes (`src/worker.ts`). | `COMMENT_ALERT_EMAILS` (comma-separated) |
+| Comment alert | One email per 15-minute window of new comments, up to 100; the rest follow 5 minutes later. A Cloudflare cron trigger in `wrangler.jsonc` checks every 5 minutes (`src/worker.ts`). | `COMMENT_ALERT_EMAILS` (comma-separated) |
 | Weekly site report | New subscribers and comments, Mondays at 13:00 UTC, from `.github/workflows/weekly-report.yml` | `REPORT_EMAIL` |
 
 `Comment.notifiedAt` is null until a comment has been in an alert. If a send

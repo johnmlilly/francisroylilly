@@ -22,4 +22,4 @@ export const db = new Proxy({} as Db, {
 });
 
 export { Comment, Reaction, Subscriber, PostNotification } from './schema.js';
-export { eq, desc, gte, lte, isNull, and, isNotNull } from 'drizzle-orm';
+export { eq, desc, gte, lte, isNull, and, isNotNull, sql } from 'drizzle-orm';

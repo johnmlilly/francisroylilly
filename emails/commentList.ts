@@ -17,7 +17,9 @@ export function renderCommentsByPost(
   const groups = new Map<string | null, EmailComment[]>();
   for (const comment of comments) {
     const slug = postTitles.has(comment.postSlug) ? comment.postSlug : null;
-    groups.set(slug, [...(groups.get(slug) ?? []), comment]);
+    const group = groups.get(slug);
+    if (group) group.push(comment);
+    else groups.set(slug, [comment]);
   }
 
   return [...groups]

@@ -1,8 +1,12 @@
 import { db, Comment, and, isNull, lte } from '../../db/client.js';
 import { commentAlertEmail } from '../../emails/commentAlert.js';
 import { EMAIL_FROM } from '../consts.js';
+import { boundedPostSlug } from './boundedPostSlug.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
+// Workers Free allows 10 ms of CPU per run. Without a cap, a spam flood could
+// exceed that on every run and stop alerts until someone cleared it by hand.
+const MAX_PER_EMAIL = 100;
 
 /** Resend, narrowed to what sending an alert needs. */
 export interface AlertSender {
@@ -32,8 +36,8 @@ export function parseRecipients(value: string | undefined): string[] {
 }
 
 /**
- * Emails the owners every unsent comment once the oldest has waited out the
- * window, and returns how many were sent. Throws without marking anything when
+ * Emails the owners the unsent comments once the oldest has waited out the
+ * window, and returns how many were sent. Any past the cap go out next run. Throws without marking anything when
  * the email can't go out, so the next run tries again.
  */
 export async function sendCommentAlerts({
@@ -45,14 +49,15 @@ export async function sendCommentAlerts({
   const unsent = await db
     .select({
       id: Comment.id,
-      postSlug: Comment.postSlug,
+      postSlug: boundedPostSlug,
       name: Comment.name,
       message: Comment.message,
       createdAt: Comment.createdAt,
     })
     .from(Comment)
     .where(isNull(Comment.notifiedAt))
-    .orderBy(Comment.id);
+    .orderBy(Comment.id)
+    .limit(MAX_PER_EMAIL);
 
   const oldest = unsent.at(0);
   const newest = unsent.at(-1);

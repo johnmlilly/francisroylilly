@@ -66,6 +66,10 @@ Checkpoint commits are disabled. The user approves all commits and merges.
   workflow mentions `subscriberReport` or `subscriber-report`.
 - [x] **6. Docs.** Record the secret, cron, weekly report, and rollout order in `README.md`.
   *Done when:* the README matches the Rollout section below.
+- [x] **7. Bound the alert (F-30).** Cap an alert at 100 comments and cut
+  `postSlug` to 200 characters in both emails' queries.
+  *Done when:* tests show a backlog draining across runs and an oversized slug
+  still alerting.
 
 ## Files / areas
 
@@ -88,7 +92,8 @@ no default. Null means unsent. The migration ends with
 
 **Window:** send when the oldest unsent comment's `createdAt` is at least 15
 minutes before now. The email then includes all unsent comments, even ones
-posted seconds ago. The window does not extend when more comments arrive.
+posted seconds ago, oldest first and up to 100 per email. Any past 100 go out on
+the next run. The window does not extend when more comments arrive.
 
 **Cron:** `*/5 * * * *`. Runs with nothing due send nothing and skip the content
 lookup.
@@ -156,7 +161,8 @@ Vitest, with a fake sender and a fixed `now`:
 - Several comments in one window produce one email, and all are marked.
 - An already-sent comment is never included.
 - A comment inserted while the email is sending stays unsent.
-- More than 100 comments are sent once and all marked.
+- A backlog over 100 drains in batches of 100, each comment sent once.
+- An oversized `postSlug` is cut to 200 characters and shows as `Unknown post`.
 - A Resend error or empty recipient list throws and marks nothing.
 - Recipient parsing handles spaces and trailing commas.
 
