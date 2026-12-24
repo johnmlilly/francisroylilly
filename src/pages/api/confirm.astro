@@ -17,8 +17,9 @@ let firstName = "";
 let token = "";
 
 if (Astro.request.method === "POST") {
-  const form = await Astro.request.formData();
-  const submitted = form.get("token");
+  // formData() throws on a missing, non-form or malformed body.
+  const form = await Astro.request.formData().catch(() => null);
+  const submitted = form?.get("token");
 
   if (typeof submitted !== "string" || submitted.length === 0) {
     view = "missing";
