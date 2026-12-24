@@ -7,6 +7,23 @@ import { confirmSubscriptionEmail } from '../../emails/confirmSubscription.js';
 import { EMAIL_FROM, SITE_URL } from '../consts.js';
 import { decideSubscribe } from '../lib/subscribeDecision.js';
 
+// Bot checks shared by the public forms.
+function rejectBots(website: string | undefined, timestamp: string) {
+  // Honeypot: people never see the website field, so only bots fill it.
+  if (website && website.length > 0) {
+    throw new Error('Spam detected.');
+  }
+
+  // Submission must take at least 3 seconds. An empty or non-numeric timestamp
+  // means the form was posted without its page, which is treated the same.
+  const formLoadTime = /^\d+$/.test(timestamp) ? Number(timestamp) : Number.NaN;
+  const secondsOpen = (Date.now() - formLoadTime) / 1000;
+
+  if (!Number.isFinite(secondsOpen) || secondsOpen < 3) {
+    throw new Error('Submission too fast. Please try again.');
+  }
+}
+
 const addCommentInput = z.object({
   postSlug: z.string(),
   name: z.string().min(1, 'Name is required').max(100, 'Name too long'),
@@ -28,21 +45,10 @@ export async function addCommentHandler({
   website,
   timestamp,
 }: z.infer<typeof addCommentInput>) {
-  // 1. HONEYPOT CHECK - if website field is filled, it's a bot
-  if (website && website.length > 0) {
-    throw new Error('Spam detected.');
-  }
+  // 1. BOT CHECKS - honeypot and submission speed
+  rejectBots(website, timestamp);
 
-  // 2. TIME-BASED CHECK - submission must take at least 3 seconds
-  const formLoadTime = parseInt(timestamp);
-  const currentTime = Date.now();
-  const timeDiff = (currentTime - formLoadTime) / 1000; // in seconds
-
-  if (timeDiff < 3) {
-    throw new Error('Submission too fast. Please try again.');
-  }
-
-  // 3. CONTENT VALIDATION - check for spam patterns
+  // 2. CONTENT VALIDATION - check for spam patterns
   const spamPatterns = [
     /\b(viagra|cialis|poker|casino)\b/i,
     /https?:\/\/.*https?:\/\//i, // Multiple URLs
@@ -59,11 +65,13 @@ export async function addCommentHandler({
     throw new Error('Comment contains prohibited content.');
   }
 
-  // 4. RATE LIMITING - check recent comments from same email
+  // 3. RATE LIMITING - check recent comments from same email. Emails are stored
+  // lowercase, so the lookup has to match that.
+  const normalizedEmail = email.toLowerCase();
   const recentComments = await db
     .select({ createdAt: Comment.createdAt })
     .from(Comment)
-    .where(eq(Comment.email, email))
+    .where(eq(Comment.email, normalizedEmail))
     .orderBy(desc(Comment.createdAt))
     .limit(1);
 
@@ -77,7 +85,7 @@ export async function addCommentHandler({
     }
   }
 
-  // 5. SANITIZE INPUT - strip HTML tags
+  // 4. SANITIZE INPUT - strip HTML tags
   const sanitizedName = name.replace(/<[^>]*>/g, '');
   const sanitizedMessage = message.replace(/<[^>]*>/g, '');
 
@@ -87,7 +95,7 @@ export async function addCommentHandler({
     .values({
       postSlug,
       name: sanitizedName,
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       message: sanitizedMessage,
       createdAt: new Date().toISOString(),
     })
@@ -174,22 +182,10 @@ export async function subscribeToUpdatesHandler({
   website,
   timestamp,
 }: z.infer<typeof subscribeToUpdatesInput>) {
-  // 1. HONEYPOT CHECK - if website field is filled, it's a bot
-  if (website && website.length > 0) {
-    throw new Error('Spam detected.');
-  }
+  // 1. BOT CHECKS - honeypot and submission speed
+  rejectBots(website, timestamp);
 
-  // 2. TIME-BASED CHECK - submission must take at least 3 seconds. The page
-  // script fills `timestamp`; an empty or non-numeric value means the form was
-  // posted without running it, which is treated the same as too fast.
-  const formLoadTime = /^\d+$/.test(timestamp) ? Number(timestamp) : Number.NaN;
-  const timeDiff = (Date.now() - formLoadTime) / 1000; // in seconds
-
-  if (!Number.isFinite(timeDiff) || timeDiff < 3) {
-    throw new Error('Submission too fast. Please try again.');
-  }
-
-  // 3. SANITIZE INPUT - strip HTML tags
+  // 2. SANITIZE INPUT - strip HTML tags
   const sanitizedFirstName = firstName.replace(/<[^>]*>/g, '');
   const sanitizedLastName = lastName.replace(/<[^>]*>/g, '');
   const normalizedEmail = email.trim().toLowerCase();

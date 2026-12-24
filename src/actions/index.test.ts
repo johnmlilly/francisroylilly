@@ -24,6 +24,12 @@ describe('addCommentHandler', () => {
     ).rejects.toThrow('Submission too fast');
   });
 
+  it.each(['', 'abc', '-1', '1abc'])('rejects a non-numeric timestamp %j', async (timestamp) => {
+    await expect(addCommentHandler({ ...validComment, timestamp })).rejects.toThrow(
+      'Submission too fast'
+    );
+  });
+
   it.each(['viagra', 'CIALIS', 'poker', 'casino'])(
     'rejects messages containing spam word "%s"',
     async (word) => {
@@ -71,6 +77,14 @@ describe('addCommentHandler', () => {
     await expect(addCommentHandler({ ...validComment, email })).rejects.toThrow(
       'wait before posting'
     );
+  });
+
+  it('rate-limits the same email typed with different capitals', async () => {
+    await addCommentHandler({ ...validComment, email: 'Mixed-Case@example.com' });
+
+    await expect(
+      addCommentHandler({ ...validComment, email: 'MIXED-case@example.com' })
+    ).rejects.toThrow('wait before posting');
   });
 });
 
