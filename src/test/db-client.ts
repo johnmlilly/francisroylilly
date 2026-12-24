@@ -14,4 +14,4 @@ export const db = drizzle(createClient({ url: ':memory:' }), { schema });
 await migrate(db, { migrationsFolder: './drizzle' });
 
 export { Comment, Reaction, Subscriber, PostNotification } from '../../db/schema.js';
-export { eq, desc, isNull, and, isNotNull } from 'drizzle-orm';
+export { eq, desc, gte, lte, isNull, and, isNotNull } from 'drizzle-orm';

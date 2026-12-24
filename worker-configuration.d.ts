@@ -7,6 +7,7 @@ interface __BaseEnv_Env {
 	NOTIFY_SECRET: string;
 	REPORT_SECRET: string;
 	REPORT_EMAIL: string;
+	COMMENT_ALERT_EMAILS: string;
 }
 declare namespace Cloudflare {
 	interface Env extends __BaseEnv_Env {}
@@ -16,7 +17,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "RESEND_API_KEY" | "NOTIFY_SECRET" | "REPORT_SECRET" | "REPORT_EMAIL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "RESEND_API_KEY" | "NOTIFY_SECRET" | "REPORT_SECRET" | "REPORT_EMAIL" | "COMMENT_ALERT_EMAILS">> {}
 }
 declare module "*.txt" {
 	const value: string;

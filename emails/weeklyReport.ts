@@ -1,6 +1,7 @@
+import { renderCommentsByPost, type EmailComment } from './commentList.js';
 import { renderEmail, escapeHtml } from './layout.js';
 
-interface SubscriberReportRow {
+interface WeeklyReportSubscriber {
   firstName: string;
   lastName: string;
   email: string;
@@ -9,8 +10,10 @@ interface SubscriberReportRow {
   unsubscribedAt: Date | null;
 }
 
-interface SubscriberReportParams {
-  rows: SubscriberReportRow[];
+interface WeeklyReportParams {
+  subscribers: WeeklyReportSubscriber[];
+  comments: EmailComment[];
+  postTitles: ReadonlyMap<string, string>;
   periodStart: Date;
   periodEnd: Date;
 }
@@ -22,17 +25,25 @@ function formatDate(date: Date): string {
 const cellStyle = 'padding:8px;border-bottom:1px solid #e5e0d3;';
 const headerStyle = 'padding:8px;border-bottom:2px solid #4C6085;';
 
-export function subscriberReportEmail({ rows, periodStart, periodEnd }: SubscriberReportParams): {
+export function weeklyReportEmail({
+  subscribers,
+  comments,
+  postTitles,
+  periodStart,
+  periodEnd,
+}: WeeklyReportParams): {
   subject: string;
   html: string;
 } {
   // Someone who signed up and left inside the same window still belongs in the
   // table, but counting them would overstate growth.
-  const churned = rows.filter((row) => Boolean(row.unsubscribedAt)).length;
-  const netCount = rows.length - churned;
-  const subject = `Weekly subscriber report: ${netCount} new subscriber${netCount === 1 ? '' : 's'}`;
+  const churned = subscribers.filter((row) => Boolean(row.unsubscribedAt)).length;
+  const netCount = subscribers.length - churned;
+  const subscriberCount = `${netCount} new subscriber${netCount === 1 ? '' : 's'}`;
+  const commentCount = `${comments.length} new comment${comments.length === 1 ? '' : 's'}`;
+  const subject = `Weekly site report: ${subscriberCount}, ${commentCount}`;
 
-  const tableRows = rows
+  const tableRows = subscribers
     .map(
       (row) => `
         <tr>
@@ -57,9 +68,11 @@ export function subscriberReportEmail({ rows, periodStart, periodEnd }: Subscrib
 
   const bodyHtml = `
     <p style="margin:0;color:#60739f;">${formatDate(periodStart)} to ${formatDate(periodEnd)}</p>
-    <p style="margin:8px 0 0;font-size:24px;font-weight:700;color:#4C6085;">${netCount} new subscriber${netCount === 1 ? '' : 's'}</p>
+    <p style="margin:8px 0 0;font-size:24px;font-weight:700;color:#4C6085;">${subscriberCount}</p>
     ${churned > 0 ? `<p style="margin:4px 0 0;color:#60739f;">${churned} also unsubscribed before this report.</p>` : ''}
-    ${rows.length === 0 ? '<p style="margin-top:16px;">No new subscribers this week.</p>' : table}
+    ${subscribers.length === 0 ? '<p style="margin-top:16px;">No new subscribers this week.</p>' : table}
+    <p style="margin:32px 0 0;font-size:24px;font-weight:700;color:#4C6085;">${commentCount}</p>
+    ${comments.length === 0 ? '<p style="margin-top:16px;">No new comments this week.</p>' : renderCommentsByPost(comments, postTitles)}
   `;
 
   return { subject, html: renderEmail({ previewText: subject, bodyHtml }) };

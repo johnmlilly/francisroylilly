@@ -3,6 +3,7 @@
 **From build-plan:** feature 22
 **Build attempt:** 1
 **Branch:** claude/peaceful-cannon-yyxb71
+**Status:** verified
 
 ## Goal
 
@@ -39,31 +40,31 @@ Checkpoint commits are disabled. The user approves all commits and merges.
 
 ## Build steps
 
-- [ ] **1. Track what was sent.** Add `notifiedAt` to `Comment`, run
+- [x] **1. Track what was sent.** Add `notifiedAt` to `Comment`, run
   `npm run db:generate`, and append the backfill `UPDATE` to the generated SQL.
   Export `lte` from `db/client.ts` and `src/test/db-client.ts`.
   *Done when:* the migration adds the column and marks existing rows as sent, a
   comment added through `addCommentHandler` has `notifiedAt` null, the action
   still does not return it, and `npm run test` passes.
-- [ ] **2. Email template.** Add `emails/commentAlert.ts` using `renderEmail`,
+- [x] **2. Email template.** Add `emails/commentAlert.ts` using `renderEmail`,
   `escapeHtml`, and `button`. Put the comments-by-post markup in
   `emails/commentList.ts` so the weekly report can reuse it.
   *Done when:* template tests cover one comment, several comments across posts,
   HTML in a name and message, line breaks, and an unknown post.
-- [ ] **3. Window and send logic.** Add `src/lib/commentAlerts.ts`, with the
+- [x] **3. Window and send logic.** Add `src/lib/commentAlerts.ts`, with the
   sender, recipients, posts, and current time passed in.
   *Done when:* tests against the in-memory DB cover every case under Testing.
-- [ ] **4. Run it on a schedule.** Add `src/worker.ts` with Astro's `fetch`
+- [x] **4. Run it on a schedule.** Add `src/worker.ts` with Astro's `fetch`
   handler plus `scheduled`. Set `main` and `triggers.crons` in `wrangler.jsonc`.
   Add `COMMENT_ALERT_EMAILS` to `worker-configuration.d.ts`.
   *Done when:* `npm run verify` passes, `dist/server/wrangler.json` contains the
   cron, and the built Worker both serves pages and API routes and runs its
   scheduled handler locally, including the `getCollection` title lookup.
-- [ ] **5. Weekly site report.** Use `git mv` for the renames under Data /
+- [x] **5. Weekly site report.** Use `git mv` for the renames under Data /
   contracts, update every reference, then add the week's comments to the email.
   *Done when:* the report tests pass with comments included, and no live code or
   workflow mentions `subscriberReport` or `subscriber-report`.
-- [ ] **6. Docs.** Record the secret, cron, weekly report, and rollout order in `README.md`.
+- [x] **6. Docs.** Record the secret, cron, weekly report, and rollout order in `README.md`.
   *Done when:* the README matches the Rollout section below.
 
 ## Files / areas
@@ -170,13 +171,13 @@ tests. No Browser tests command exists, so none are added.
 
 The user runs these, in order:
 
-1. Set the `COMMENT_ALERT_EMAILS` Worker secret with both addresses.
+1. Set the `COMMENT_ALERT_EMAILS` Worker secret to the family address.
 2. Apply the new migration to remote D1 **before** merging. The new code reads
    and writes `notifiedAt`, so deploying first breaks posting comments. The
    current code is unaffected by the extra column.
 3. Merge. Workers Builds deploys the Worker and its cron, which can take up to
    15 minutes to start.
-4. Post a test comment and confirm that both inboxes get the alert.
+4. Post a test comment and confirm that the alert arrives.
 5. Run the `Weekly site report` workflow by hand and check the email.
 
 Avoid merging around 13:00 UTC on a Monday: the renamed workflow needs the new

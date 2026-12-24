@@ -64,10 +64,14 @@ describe('addCommentHandler', () => {
     expect(result).not.toHaveProperty('email');
 
     const [stored] = await db
-      .select({ email: Comment.email })
+      .select({ email: Comment.email, notifiedAt: Comment.notifiedAt })
       .from(Comment)
       .where(eq(Comment.id, result.id));
     expect(stored.email).toBe('strip-html@example.com');
+
+    // Null queues the comment for the owners' alert email.
+    expect(stored.notifiedAt).toBeNull();
+    expect(result).not.toHaveProperty('notifiedAt');
   });
 
   it('rate-limits a second comment from the same email within 30 seconds', async () => {
