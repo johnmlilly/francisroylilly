@@ -1,6 +1,6 @@
 # Francis Roy Lilly - Project Overview
 
-<!-- blueprint:source-hash aeb92abf91be14d7e5b8602c5566a082f007cd6cba1c8693748f65ca07eef950 -->
+<!-- blueprint:source-hash f39f9a4177cef612e2a05f99b375fce22f9305cd2fa22a29cccb492c30d4ce33 -->
 
 > Personal site documenting Francis Roy Lilly's journey after a severe brain
 > injury (HIE) at birth. Permanent, ad-free replacement for CaringBridge.
@@ -21,7 +21,8 @@ including email notifications to subscribers when a new update posts.
   prayer map.
 - **Site owners** - John and Kara Lilly. Author posts through a git-based CMS
   (Pages CMS), never through the app. Publishing a post triggers subscriber
-  notification automatically.
+  notification automatically. They get emailed about new comments (planned,
+  feature 22).
 
 Small, trusted audience. No accounts, no login, no admin UI.
 
@@ -33,13 +34,15 @@ Small, trusted audience. No accounts, no login, no admin UI.
   honeypot + timing checks. `/api/notify` is protected by a shared secret header.
 - **Tenancy:** single-tenant. No compliance requirements.
 - **Non-requirements:** accounts/auth, admin UI, external newsletter platform,
-  queues, cron, retry infrastructure (failed sends rerun manually).
+  queues, retry infrastructure (failed sends rerun manually). Exception: one
+  Cloudflare cron trigger for comment alerts (feature 22), where a failed alert
+  stays unsent and goes out on a later run.
 
 ## Features
 
 Build-plan order. Items 1-14 are shipped (1-13 adopted from the existing
-codebase). The roadmap is listed in priority order; IDs are stable, so item 21
-is built second.
+codebase). The roadmap is listed in priority order; IDs are stable, so items 22
+and 21 come right after 15.
 
 ### Shipped
 
@@ -61,6 +64,7 @@ is built second.
 ### Roadmap
 
 15. **Migrate Turso to Cloudflare D1** - `drizzle-orm/d1` binding; `Comment`/`Reaction` fold into the D1 database created by feature 14; keep libsql `:memory:` for Vitest; `db/migrate.ts`/`db/seed.ts` become `wrangler d1` commands.
+22. **Comment alert emails** - one email to John and Kara per 15-minute window of new comments, grouped by post; Cloudflare cron every 5 minutes; `Comment.notifiedAt` tracks what was sent. Depends on 15.
 21. **Prayer map on `/prayers`** - readers add a city-level pin with name and optional message; Leaflet island, Photon autocomplete, clustered pins plus a "X people praying from Y countries" counter; stored in D1 `PrayerPin`. Depends on 15.
 16. **Playwright E2E smoke tests** - comment submission, love button, `/blog` listing. Set up via `/tests browser`.
 17. **Replace Lucide icons with astro-icon** - `src/components/Cards.astro`.
@@ -90,6 +94,7 @@ libSQL DB migrated from `./drizzle` (real SQL for comment/reaction tests). `clou
 - `email` (text, not null) - used for the 30s rate limit; never displayed
 - `message` (text, not null)
 - `createdAt` (text, not null) - ISO timestamp
+- `notifiedAt` (integer timestamp, nullable; planned, feature 22) - null until the owners are emailed about it
 
 ### Reaction
 
@@ -198,7 +203,7 @@ Site-wide subscribe modal opens ~5s after load, dismissal persisted in
 - **Domain:** francisroylilly.com as Worker custom domain; DNS on Cloudflare
 - **Deploys:** automatic via Cloudflare Workers Builds on push to `main`. `npm run deploy` is a manual escape hatch only.
 - **Build:** `npm run build`. Dev server `npm run dev` on http://localhost:4321 (workerd via Cloudflare Vite plugin). `npm run preview` serves the built worker.
-- **Secrets (Worker):** `RESEND_API_KEY`, `NOTIFY_SECRET`, `REPORT_SECRET`, `REPORT_EMAIL`. Locally via `.dev.vars` (gitignored).
+- **Secrets (Worker):** `RESEND_API_KEY`, `NOTIFY_SECRET`, `REPORT_SECRET`, `REPORT_EMAIL`, planned `COMMENT_ALERT_EMAILS` (comma-separated, feature 22). Locally via `.dev.vars` (gitignored).
 - **Bindings:** `d1_databases` entry `DB` in `wrangler.jsonc`; `npm run cf-typegen` generates `worker-configuration.d.ts`.
 - **DB ops:** `npm run db:generate`, then `wrangler d1 execute francisroylilly --local|--remote --file=drizzle/<file>.sql`. `npm run db:seed` loads `db/seed.sql` into local D1.
 - **CI:** `.github/workflows/test.yml` runs tests and build on PRs. `notify-subscribers.yml`: on push to `main` touching `src/content/blog/**`, one `curl` POST to `/api/notify` with `NOTIFY_SECRET` (also a GitHub repo secret). Merge it last, after backfill.
