@@ -13,7 +13,6 @@ export const prerender = false;
 type View = "missing" | "not-found" | "used" | "pending";
 
 let view: View;
-let firstName = "";
 let token = "";
 
 if (Astro.request.method === "POST") {
@@ -39,7 +38,6 @@ if (Astro.request.method === "POST") {
     const lookup = await lookupConfirmToken(token);
     if (lookup.status === "pending") {
       view = "pending";
-      firstName = lookup.firstName;
     } else {
       view = lookup.status === "not-found" ? "not-found" : "used";
     }
