@@ -44,7 +44,7 @@
 
 @font-face {
 	font-family: "Figtree";
-	src: url("/fonts/Figtree-VariableFont_wght.ttf") format("truetype");
+	src: url("/fonts/Figtree-VariableFont_wght.woff2") format("woff2");
 	font-weight: 600 700;
 	font-style: normal;
 	font-display: swap;
