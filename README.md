@@ -44,7 +44,7 @@ libSQL database with the same schema.
 │   ├── layouts/
 │   ├── lib/                 # pure logic behind the API routes
 │   └── pages/
-│       └── api/              # on-demand routes (comments, notify, confirm, ...)
+│       └── api/              # on-demand routes (confirm, unsubscribe, notify, ...)
 ├── blueprint/              # project plans, standards, and history (AI Blueprint workflow)
 ├── astro.config.mjs
 └── wrangler.jsonc
