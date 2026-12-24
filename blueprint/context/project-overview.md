@@ -1,6 +1,6 @@
 # Francis Roy Lilly - Project Overview
 
-<!-- blueprint:source-hash f39f9a4177cef612e2a05f99b375fce22f9305cd2fa22a29cccb492c30d4ce33 -->
+<!-- blueprint:source-hash 217efcd8cf646d2e1f5aefa8709726be2c4c94d28b728fd9576063ccc2b80bd5 -->
 
 > Personal site documenting Francis Roy Lilly's journey after a severe brain
 > injury (HIE) at birth. Permanent, ad-free replacement for CaringBridge.
@@ -64,7 +64,7 @@ and 21 come right after 15.
 ### Roadmap
 
 15. **Migrate Turso to Cloudflare D1** - `drizzle-orm/d1` binding; `Comment`/`Reaction` fold into the D1 database created by feature 14; keep libsql `:memory:` for Vitest; `db/migrate.ts`/`db/seed.ts` become `wrangler d1` commands.
-22. **Comment alert emails** - one email to John and Kara per 15-minute window of new comments, grouped by post; Cloudflare cron every 5 minutes; `Comment.notifiedAt` tracks what was sent. Depends on 15.
+22. **Comment alert emails** - one email to John and Kara per 15-minute window of new comments, grouped by post; Cloudflare cron every 5 minutes; `Comment.notifiedAt` tracks what was sent. The Monday subscriber report becomes a weekly site report that also lists the week's comments. Depends on 15.
 21. **Prayer map on `/prayers`** - readers add a city-level pin with name and optional message; Leaflet island, Photon autocomplete, clustered pins plus a "X people praying from Y countries" counter; stored in D1 `PrayerPin`. Depends on 15.
 16. **Playwright E2E smoke tests** - comment submission, love button, `/blog` listing. Set up via `/tests browser`.
 17. **Replace Lucide icons with astro-icon** - `src/components/Cards.astro`.
@@ -192,6 +192,7 @@ Routes:
 - `/api/confirm?token=` - GET renders confirm page; POST sets `confirmedAt`, redirects to `/subscribed`
 - `/api/unsubscribe?token=` - GET renders confirm page; POST sets `unsubscribedAt`, redirects to `/unsubscribed`
 - `/api/notify` - POST only, `x-notify-secret` header; `?skipSend=true` backfills
+- `/api/subscriber-report` - POST only, `x-report-secret` header; Monday GitHub Actions schedule (planned rename to `/api/weekly-report`, feature 22)
 - `/subscribed`, `/unsubscribed` - static confirmation pages
 
 Site-wide subscribe modal opens ~5s after load, dismissal persisted in

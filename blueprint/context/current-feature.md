@@ -11,20 +11,26 @@ burst. The first unsent comment opens a 15-minute window. Once it closes, one
 email covers every unsent comment, grouped by post. A lone comment still gets
 its own email, normally within about 20 minutes.
 
+Also turn the Monday subscriber report into a weekly site report that lists the
+week's comments alongside new subscribers, and rename it everywhere to match.
+
 ## In scope
 
 - `Comment.notifiedAt` column, with every existing comment marked as sent.
 - A Cloudflare cron trigger every 5 minutes, through a custom Worker entry.
 - One alert email sent to every address in `COMMENT_ALERT_EMAILS`.
+- The week's comments in the Monday report, with its subject, files, route, and
+  workflow renamed.
 - Tests, and docs for the new secret and cron.
 
 ## Out of scope
 
-- Weekly comment summary (undecided; would extend the Monday subscriber report).
-- Alerts for love reactions, or emails to readers about replies.
+- Love reactions in alerts or the weekly report (only a running total is stored), and
+  emails to readers about replies.
 - Changes to comment validation, spam checks, or the comment form and list.
 - Moderation or reply links in the email; a settings UI.
-- Changes to the subscriber report. It still goes to `REPORT_EMAIL` only.
+- Changes to the weekly report's schedule or recipient. It still runs Mondays at
+  13:00 UTC and goes to `REPORT_EMAIL`.
 
 ## Build loop
 
@@ -40,7 +46,8 @@ Checkpoint commits are disabled. The user approves all commits and merges.
   comment added through `addCommentHandler` has `notifiedAt` null, the action
   still does not return it, and `npm run test` passes.
 - [ ] **2. Email template.** Add `emails/commentAlert.ts` using `renderEmail`,
-  `escapeHtml`, and `button`.
+  `escapeHtml`, and `button`. Put the comments-by-post markup in
+  `emails/commentList.ts` so the weekly report can reuse it.
   *Done when:* template tests cover one comment, several comments across posts,
   HTML in a name and message, line breaks, and an unknown post.
 - [ ] **3. Window and send logic.** Add `src/lib/commentAlerts.ts`, with the
@@ -52,7 +59,11 @@ Checkpoint commits are disabled. The user approves all commits and merges.
   *Done when:* `npm run verify` passes, `dist/server/wrangler.json` contains the
   cron, and the built Worker both serves pages and API routes and runs its
   scheduled handler locally, including the `getCollection` title lookup.
-- [ ] **5. Docs.** Record the secret, cron, and rollout order in `README.md`.
+- [ ] **5. Weekly site report.** Use `git mv` for the renames under Data /
+  contracts, update every reference, then add the week's comments to the email.
+  *Done when:* the report tests pass with comments included, and no live code or
+  workflow mentions `subscriberReport` or `subscriber-report`.
+- [ ] **6. Docs.** Record the secret, cron, weekly report, and rollout order in `README.md`.
   *Done when:* the README matches the Rollout section below.
 
 ## Files / areas
@@ -61,6 +72,9 @@ Checkpoint commits are disabled. The user approves all commits and merges.
 - `emails/commentAlert.ts`, `emails/templates.test.ts`
 - `src/lib/commentAlerts.ts`, `src/lib/commentAlerts.test.ts`
 - `src/actions/index.test.ts`
+- `emails/commentList.ts`, `emails/weeklyReport.ts`, `src/lib/weeklyReport.ts`,
+  `src/pages/api/weekly-report.ts`, their tests, and
+  `.github/workflows/weekly-report.yml` (all but `commentList.ts` are renames)
 - `src/worker.ts`, `wrangler.jsonc`, `worker-configuration.d.ts`
 - `README.md`
 
@@ -98,6 +112,31 @@ see each other in the `To` line. Addresses never go in the repository.
 `IN (...)` list: D1 allows 100 bound parameters per query, so a large burst
 would send but never be marked, and would resend every 5 minutes.
 
+**Free plan:** the site is on Workers Free. The cron adds 288 invocations a day
+against a 100,000 daily limit, and uses one of the account's 5 cron triggers.
+Each run gets 10 ms of CPU, so idle runs do one small query and nothing else.
+Load content and render before sending, then mark immediately after, so a run
+that hits the CPU limit fails before the email goes out.
+
+**Weekly site report:**
+
+| Now | Renamed to |
+| --- | --- |
+| `emails/subscriberReport.ts` (`subscriberReportEmail`) | `emails/weeklyReport.ts` (`weeklyReportEmail`) |
+| `src/lib/subscriberReport.ts` and test | `src/lib/weeklyReport.ts` and test |
+| `src/pages/api/subscriber-report.ts` and `_` test | `src/pages/api/weekly-report.ts` and `_` test |
+| `.github/workflows/subscriber-report.yml` | `.github/workflows/weekly-report.yml` |
+
+- Workflow name: `Weekly site report`. `REPORT_SECRET`, `REPORT_EMAIL`, and the
+  `x-report-secret` header keep their names, so no secrets change.
+- Subject: `Weekly site report: 2 new subscribers, 5 new comments`, with correct
+  singulars and zeros shown. The subscriber count still excludes churn.
+- Body: the existing subscriber section, then comments grouped by post as in the
+  alert, or `No new comments this week.` Commenter emails are not included.
+- Comments are those with `createdAt` in the same 7-day window, whether or not
+  they were already in an alert. The report never changes `notifiedAt`.
+- Response JSON becomes `{ subscribers, comments, sent }`, replacing `count`.
+
 **Failures:**
 
 - Resend error, or missing `COMMENT_ALERT_EMAILS`: mark nothing and throw, so
@@ -120,6 +159,10 @@ Vitest, with a fake sender and a fixed `now`:
 - A Resend error or empty recipient list throws and marks nothing.
 - Recipient parsing handles spaces and trailing commas.
 
+Weekly report: subject singulars, plurals, and zeros; comments inside and outside
+the window; already-alerted comments still listed; the empty state; and the
+existing secret, method, and send-failure cases under the new names.
+
 The scheduled handler and real email delivery are integration evidence, not unit
 tests. No Browser tests command exists, so none are added.
 
@@ -134,6 +177,10 @@ The user runs these, in order:
 3. Merge. Workers Builds deploys the Worker and its cron, which can take up to
    15 minutes to start.
 4. Post a test comment and confirm that both inboxes get the alert.
+5. Run the `Weekly site report` workflow by hand and check the email.
+
+Avoid merging around 13:00 UTC on a Monday: the renamed workflow needs the new
+route to be deployed.
 
 Comments posted between steps 2 and 3 are alerted after the deploy.
 
@@ -143,6 +190,8 @@ Comments posted between steps 2 and 3 are alerted after the deploy.
   `{ fetch: handle }`. Import `handle` from `@astrojs/cloudflare/handler`.
 - `npm run cf-typegen` reads secret names from `.dev.vars`. Without that file it
   would drop the existing secrets, so check the diff or edit the type by hand.
+- `origin/main` has moved since this branch was cut, including changes to the
+  comment action's bot checks. Merge it into this branch before step 1.
 - Do not start the user's dev server. Verify against a separate local preview of
   the built Worker, with a fake or absent Resend key.
 - Do not run any `--remote` command or set secrets.

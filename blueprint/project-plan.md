@@ -40,6 +40,8 @@ Shipped:
 Planned: see `blueprint/build-plan.md`. Notable: a prayer map on `/prayers`
 where readers add a city-level pin with their name and an optional short message,
 and comment alert emails to John and Kara, grouped over a 15-minute window.
+The Monday subscriber report becomes a weekly site report that also lists the
+week's comments.
 
 ## 4. Data - What are we storing?
 
