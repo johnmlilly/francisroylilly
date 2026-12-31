@@ -20,7 +20,7 @@ jobs:
       # Pinned to a commit, not the mutable v3 tag: this job holds
       # pull-requests: write, so whoever controls the tag would control the
       # token. Bump deliberately alongside the fallow devDependency.
-      - uses: fallow-rs/fallow@78d3fa200bb9c467ab301581a550045875a4a0ce # v3.58.0
+      - uses: fallow-rs/fallow@79cb25b6b597cb95599d61d7afc10c332c29ffbb # v4.1.0
         continue-on-error: true
         with:
           command: audit
